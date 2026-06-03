@@ -1,0 +1,15 @@
+psycopg2-binary
+pgvector
+sqlalchemy
+sqlalchemy-utils
+asyncpg
+sentence-transformers
+fastapi
+uvicorn
+pandas
+numpy
+python-dotenv
+pydantic
+python-multipart
+pillow
+aiofiles
