@@ -173,33 +173,186 @@ class PostgresVectorDB:
             ad_tag = AdTag(ad_id=ad_id, tag_id=tag.id)
             session.add(ad_tag)
 
-    def search_ads(self, query: str, limit: int = 10, filters: Dict[str, Any] = None) -> List[Dict[str, Any]]:
-        """Search ads using vector similarity"""
+    def search_ads(self, query: str, limit: int = 10, filters: Dict[str, Any] = None, use_hybrid: bool = True) -> List[Dict[str, Any]]:
+        """Search ads using hybrid search (vector + full-text) or pure vector similarity"""
+        if use_hybrid:
+            return self.hybrid_search_ads(query, limit, filters)
+        else:
+            return self.vector_search_ads(query, limit, filters)
+
+    def hybrid_search_ads(self, query: str, limit: int = 10, filters: Dict[str, Any] = None) -> List[Dict[str, Any]]:
+        """Enhanced hybrid search combining vector similarity with full-text search"""
         session = self.get_session()
         try:
             # Generate query embedding
             query_embedding = self.generate_embedding(query)
 
-            # Build base query
-            query_obj = session.query(Ad)
+            # Hybrid search configuration
+            vector_weight = 0.7  # 70% weight for semantic similarity
+            text_weight = 0.3    # 30% weight for keyword matching
+            min_similarity = 0.1  # Minimum similarity threshold
 
-            # Apply filters
-            if filters:
-                if filters.get('category'):
-                    query_obj = query_obj.filter(Ad.category == filters['category'])
-                if filters.get('max_price') is not None:
-                    query_obj = query_obj.filter(Ad.price <= filters['max_price'])
-                if filters.get('min_price') is not None:
-                    query_obj = query_obj.filter(Ad.price >= filters['min_price'])
-                if filters.get('location'):
-                    query_obj = query_obj.filter(Ad.location.ilike(f"%{filters['location']}%"))
-                if filters.get('condition'):
-                    query_obj = query_obj.filter(Ad.condition == filters['condition'])
+            # Build the hybrid search query
+            sql_query = text("""
+                WITH search_results AS (
+                    SELECT
+                        id, title, description, price, category, condition, location,
+                        seller_name, brand, size_dimensions, created_at,
 
-            # Order by vector similarity (cosine distance) - use raw SQL for proper vector operations
-            from sqlalchemy import text
+                        -- Vector similarity score (0.0 to 1.0)
+                        GREATEST(0, 1 - (embedding <=> CAST(:query_embedding AS vector))) as vector_score,
 
-            # Execute raw SQL query with vector operations
+                        -- Full-text search score (0.0 to 1.0)
+                        CASE
+                            WHEN search_vector @@ plainto_tsquery('english', :query_text) THEN
+                                LEAST(1.0, ts_rank_cd(search_vector, plainto_tsquery('english', :query_text), 1|4|32))
+                            ELSE 0.0
+                        END as text_score,
+
+                        -- Check if this is an exact title match (extra boost)
+                        CASE
+                            WHEN LOWER(title) LIKE '%' || LOWER(:query_text) || '%' THEN 1.2
+                            ELSE 1.0
+                        END as title_boost,
+
+                        -- Check if this is a brand match (extra boost)
+                        CASE
+                            WHEN LOWER(COALESCE(brand, '')) LIKE '%' || LOWER(:query_text) || '%' THEN 1.15
+                            ELSE 1.0
+                        END as brand_boost,
+
+                        -- Recency boost (newer ads get slight preference)
+                        CASE
+                            WHEN created_at >= NOW() - INTERVAL '7 days' THEN 1.05
+                            WHEN created_at >= NOW() - INTERVAL '30 days' THEN 1.02
+                            ELSE 1.0
+                        END as recency_boost
+
+                    FROM ads
+                    WHERE
+                        (:category IS NULL OR category = :category)
+                        AND (:max_price IS NULL OR price <= :max_price)
+                        AND (:min_price IS NULL OR price >= :min_price)
+                        AND (:location IS NULL OR location ILIKE '%' || :location || '%')
+                        AND (:condition IS NULL OR condition = :condition)
+                        AND (
+                            -- Include if matches text search OR vector similarity
+                            search_vector @@ plainto_tsquery('english', :query_text) OR
+                            (embedding <=> CAST(:query_embedding AS vector)) <= :similarity_threshold
+                        )
+                )
+                SELECT
+                    *,
+                    -- Combined score with all boosts applied
+                    ((:vector_weight * vector_score + :text_weight * text_score) *
+                     title_boost * brand_boost * recency_boost) as combined_score
+                FROM search_results
+                ORDER BY combined_score DESC, vector_score DESC
+                LIMIT :limit_val
+            """)
+
+            # Convert query embedding to PostgreSQL array format
+            embedding_str = '[' + ','.join(map(str, query_embedding)) + ']'
+
+            # Prepare filter parameters
+            filter_params = {
+                'query_embedding': embedding_str,
+                'query_text': query.strip(),
+                'vector_weight': vector_weight,
+                'text_weight': text_weight,
+                'similarity_threshold': 1 - min_similarity,
+                'category': filters.get('category') if filters else None,
+                'max_price': filters.get('max_price') if filters else None,
+                'min_price': filters.get('min_price') if filters else None,
+                'location': filters.get('location') if filters else None,
+                'condition': filters.get('condition') if filters else None,
+                'limit_val': limit
+            }
+
+            raw_results = session.execute(sql_query, filter_params).fetchall()
+            results = []
+
+            for row in raw_results:
+                # Get the full ad object for relationships
+                ad = session.query(Ad).filter(Ad.id == row.id).first()
+                if not ad:
+                    continue
+
+                # Extract scores from the query result
+                vector_score = float(row.vector_score)
+                text_score = float(row.text_score)
+                combined_score = float(row.combined_score)
+
+                # Get tags
+                tags = [tag.tag.name for tag in ad.ad_tags if tag.tag.tag_type == 'general']
+                style_tags = [tag.tag.name for tag in ad.ad_tags if tag.tag.tag_type == 'style']
+
+                # Get primary image
+                primary_image = None
+                for image in ad.images:
+                    if image.is_primary:
+                        primary_image = {
+                            'filename': image.filename,
+                            'file_path': image.file_path,
+                            'alt_text': image.alt_text
+                        }
+                        break
+
+                # Determine which fields contributed to the match
+                matched_fields = []
+                if text_score > 0.1:
+                    matched_fields.append('text_search')
+                if vector_score > 0.3:
+                    matched_fields.append('semantic_similarity')
+                if row.title_boost > 1.0:
+                    matched_fields.append('title_match')
+                if row.brand_boost > 1.0:
+                    matched_fields.append('brand_match')
+
+                ad_dict = {
+                    'id': str(ad.id),
+                    'title': ad.title,
+                    'description': ad.description,
+                    'price': float(ad.price),
+                    'category': ad.category,
+                    'condition': ad.condition,
+                    'location': ad.location,
+                    'seller_name': ad.seller_name,
+                    'brand': ad.brand,
+                    'size_dimensions': ad.size_dimensions,
+                    'date_posted': ad.created_at.isoformat(),
+                    'tags': tags,
+                    'style_tags': style_tags,
+                    'primary_image': primary_image,
+                    'images_description': primary_image['alt_text'] if primary_image else None
+                }
+
+                result = {
+                    'ad': ad_dict,
+                    'similarity_score': combined_score,  # Use combined score as main score
+                    'vector_score': vector_score,
+                    'text_score': text_score,
+                    'matched_fields': matched_fields
+                }
+                results.append(result)
+
+            return results
+
+        except Exception as e:
+            print(f"Error in hybrid search: {e}")
+            # Fallback to vector search
+            return self.vector_search_ads(query, limit, filters)
+        finally:
+            session.close()
+
+    def vector_search_ads(self, query: str, limit: int = 10, filters: Dict[str, Any] = None) -> List[Dict[str, Any]]:
+        """Original vector-only search method (kept for comparison)"""
+        session = self.get_session()
+        try:
+            # Generate query embedding
+            query_embedding = self.generate_embedding(query)
+
+            # Execute raw SQL query with vector operations (original implementation)
             sql_query = text("""
                 SELECT id, title, description, price, category, condition, location, seller_name, brand, size_dimensions, created_at,
                        embedding <=> CAST(:query_embedding AS vector) AS distance,

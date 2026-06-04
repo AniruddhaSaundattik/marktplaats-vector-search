@@ -86,7 +86,6 @@ app.add_middleware(
 
 # Mount static files for serving images
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
-app.mount("/images", StaticFiles(directory="images"), name="images")
 
 # Initialize PostgreSQL database
 db = get_db()
@@ -263,7 +262,15 @@ async def search_ads_get(
 @app.get("/images/ads/{filename}")
 async def get_ad_image(filename: str):
     """Serve an ad image file from our downloaded images"""
-    file_path = os.path.join("images/ads", filename)
+    file_path = os.path.join("../assets/images/ads", filename)
+    if not os.path.exists(file_path):
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(file_path)
+
+@app.get("/images/{subfolder}/{filename}")
+async def get_image_from_subfolder(subfolder: str, filename: str):
+    """Serve an image file from any subfolder within images directory"""
+    file_path = os.path.join("../assets/images", subfolder, filename)
     if not os.path.exists(file_path):
         raise HTTPException(status_code=404, detail="Image not found")
     return FileResponse(file_path)
@@ -274,7 +281,7 @@ async def get_image(filename: str):
     file_path = os.path.join(UPLOAD_DIR, filename)
     if not os.path.exists(file_path):
         # Try the ads directory as fallback
-        fallback_path = os.path.join("images/ads", filename)
+        fallback_path = os.path.join("../assets/images/ads", filename)
         if os.path.exists(fallback_path):
             return FileResponse(fallback_path)
         raise HTTPException(status_code=404, detail="Image not found")
