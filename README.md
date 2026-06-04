@@ -1,22 +1,47 @@
-# Marktplaats Vector Search 🛍️✨
+# 🔍 Marktplaats Vector Search
 
-A modern, intelligent marketplace search application using semantic vector search with PostgreSQL + pgvector. Built for the BNL Hackathon to demonstrate AI-powered e-commerce search capabilities.
+**Advanced marketplace search platform with AI-powered vector search and intelligent cross-category discovery using thematic filters**
 
 ![Architecture](https://img.shields.io/badge/Architecture-Full%20Stack-blue)
 ![Backend](https://img.shields.io/badge/Backend-Python%20%2B%20FastAPI-green)
 ![Frontend](https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript-blue)
 ![Database](https://img.shields.io/badge/Database-PostgreSQL%20%2B%20pgvector-orange)
 
-## 🚀 Features
+## 🚀 Overview
 
-- **🧠 Semantic Search**: Find items using natural language - search "comfortable reading chair" to find armchairs
-- **🎯 Vector Similarity**: Powered by `all-MiniLM-L6-v2` embeddings for accurate semantic matching
-- **🖼️ Visual Results**: High-quality images for each listing with responsive design
-- **⚡ Fast Performance**: PostgreSQL with pgvector for lightning-fast vector operations
-- **🎨 Modern UI**: Beautiful React interface with Tailwind CSS
-- **📱 Responsive**: Works perfectly on desktop, tablet, and mobile
-- **🔍 Smart Filtering**: Category, price, location, and condition filters
-- **📊 Match Scores**: See how well each result matches your search
+Marktplaats Vector Search revolutionizes marketplace discovery with AI-enhanced semantic search and intelligent cross-category exploration. Built with **PostgreSQL + pgvector** for high-performance vector similarity search, it features **thematic filtering** that helps users find items across different categories based on style, use case, and aesthetic preferences.
+
+## ✨ Key Features
+
+### 🧠 AI-Powered Vector Search
+- **Semantic similarity search** using PostgreSQL + pgvector
+- **Natural language queries** - search using descriptions like "japandi style furniture" or "kids bedroom with toys"
+- **Multi-field matching** across titles, descriptions, tags, and image descriptions
+- **Real-time search** with debounced queries for optimal performance
+- **Hybrid search** combining vector similarity and traditional keyword matching
+
+### 🎨 Cross-Category Theme Discovery
+**Intelligent thematic filters that transcend traditional category boundaries:**
+
+- **🏠 House Theme**: Living room, bedroom, kitchen, kids' room, bathroom, garden
+- **🎭 Style Themes**: Japanese, Scandinavian, Industrial, Boho, Mid-century, Vintage
+- **🏷️ Brand Themes**: IKEA, HEMA, and other popular brands
+- **🚗 Cars Theme**: Sedan, SUV, hatchback, electric, classic, motorcycle
+- **🏔️ Outdoor Theme**: Camping, hiking, cycling, water sports, fishing, garden tools
+- **🎮 Hobbies Theme**: Art & crafts, music, books, board games, collectibles, DIY
+- **👶 Parents Theme**: Baby gear, toys, kids clothes, strollers, safety, maternity
+- **💻 Electronics Theme**: Phones, laptops, gaming, audio, cameras, smart home
+
+### 🖼️ Visual Discovery
+- **Interactive hero images** with clickable product pins
+- **Style-based room visualization** for furniture discovery
+- **Image-rich product cards** with hover effects
+- **Visual category navigation** with themed hero sections
+
+### 🔊 Voice Search Integration
+- **Web Speech API** integration for hands-free searching
+- **Real-time voice transcription** with error handling
+- **Multi-browser compatibility** with graceful degradation
 
 ## 🏗️ Architecture
 
@@ -54,107 +79,173 @@ marktplaats-vector-search/
 ## 🛠️ Tech Stack
 
 ### Backend
-- **FastAPI**: Modern, fast Python web framework
-- **PostgreSQL**: Robust relational database
-- **pgvector**: PostgreSQL extension for vector operations
-- **SentenceTransformers**: AI model for text embeddings
-- **SQLAlchemy**: Database ORM
+- **FastAPI** - High-performance async Python web framework
+- **PostgreSQL** with **pgvector** extension for vector similarity search
+- **PIL (Pillow)** for image processing and metadata extraction
+- **OpenAI embeddings** for semantic text vectorization
+- **CORS middleware** for cross-origin resource sharing
 
 ### Frontend
-- **React 18**: Modern React with hooks
-- **TypeScript**: Type-safe JavaScript
-- **Tailwind CSS**: Utility-first CSS framework
-- **Vite**: Fast build tool and dev server
-- **Lucide Icons**: Beautiful icon set
+- **React 18** with **TypeScript** for type-safe development
+- **Tailwind CSS** for responsive, utility-first styling
+- **Lucide React** icons for consistent UI elements
+- **Vite** for fast development and optimized builds
 
-## 🚀 Quick Start
+### Database
+- **PostgreSQL 14+** as the primary database
+- **pgvector extension** for vector similarity operations
+- **Full-text search** capabilities for traditional keyword matching
+
+## 🏃‍♂️ Quick Start
 
 ### Prerequisites
+Before running the application, ensure you have these installed:
 
-- Python 3.8+
-- Node.js 16+
-- PostgreSQL 14+
-- pgvector extension
+1. **PostgreSQL** (version 14+)
+   - macOS: `brew install postgresql@14`
+   - Ubuntu: `sudo apt-get install postgresql postgresql-contrib`
+   - Windows: Download from [PostgreSQL official site](https://www.postgresql.org/download/windows/)
 
-### 1. Database Setup
+2. **Python** (version 3.8+)
+   - Check: `python3 --version` or `python --version`
+   - Download from [python.org](https://www.python.org/downloads/)
 
+3. **Node.js** (version 16+)
+   - Check: `node --version`
+   - Download from [nodejs.org](https://nodejs.org/)
+
+4. **pgvector Extension** (recommended for vector search)
+   - macOS: `brew install pgvector`
+   - Ubuntu/Windows: Follow [pgvector installation guide](https://github.com/pgvector/pgvector#installation)
+
+### One-Command Startup (Recommended)
+
+#### On macOS/Linux:
 ```bash
-# Install PostgreSQL and pgvector
-brew install postgresql pgvector
+# Make the script executable (first time only)
+chmod +x start.sh
 
-# Start PostgreSQL
-brew services start postgresql
+# Run the startup script
+./start.sh
+```
 
+#### On Windows:
+```cmd
+# Run the Windows batch file
+start.bat
+```
+
+The startup script automatically:
+1. Starts PostgreSQL service
+2. Creates and configures the database (`marktplaats_vector_db`)
+3. Sets up Python virtual environment
+4. Installs backend dependencies
+5. Starts FastAPI server (port 8000)
+6. Installs frontend dependencies
+7. Starts React development server (port 5173)
+8. Populates sample data
+
+### Manual Setup
+
+If the automated script doesn't work, follow these steps:
+
+#### 1. Start PostgreSQL
+```bash
+# macOS with Homebrew
+brew services start postgresql@14
+
+# Linux
+sudo systemctl start postgresql
+
+# Windows - PostgreSQL should auto-start as a service
+```
+
+#### 2. Setup Database
+```bash
 # Create database
 createdb marktplaats_vector_db
 
-# Add pgvector extension
-psql marktplaats_vector_db -c "CREATE EXTENSION IF NOT EXISTS vector;"
+# Enable pgvector extension (if available)
+psql -d marktplaats_vector_db -c "CREATE EXTENSION IF NOT EXISTS vector;"
 
-# Run schema
-psql marktplaats_vector_db -f database/database_schema.sql
+# Run database schema
+psql -d marktplaats_vector_db -f database/database_schema.sql
+psql -d marktplaats_vector_db -f database/add_fulltext_search.sql
 ```
 
-### 2. Backend Setup
-
+#### 3. Start Backend
 ```bash
-# Navigate to backend
-cd backend/
+cd backend
 
-# Create virtual environment
+# Create virtual environment (first time only)
 python3 -m venv venv
-source venv/bin/activate
+
+# Activate virtual environment
+source venv/bin/activate  # macOS/Linux
+# or
+venv\Scripts\activate.bat  # Windows
 
 # Install dependencies
 pip install -r requirements-postgres.txt
 
-# Start the API server
+# Set environment variable
+export DATABASE_URL="postgresql://$(whoami)@localhost:5432/marktplaats_vector_db"
+
+# Start backend server
 python3 postgres_api.py
 ```
 
-The API will be available at `http://localhost:8000`
-
-### 3. Frontend Setup
-
+#### 4. Start Frontend (in a new terminal)
 ```bash
-# Navigate to frontend
-cd frontend/
+cd frontend
 
-# Install dependencies
+# Install dependencies (first time only)
 npm install
 
 # Start development server
 npm run dev
 ```
 
-The frontend will be available at `http://localhost:5173`
+### 🌐 Access Points
+Once all services are running:
 
-### 4. Populate Sample Data
+- **Frontend Application**: http://localhost:5173
+- **API Documentation**: http://localhost:8000/docs
+- **API Health Check**: http://localhost:8000/health
+- **Backend API**: http://localhost:8000
 
-```bash
-cd backend/
-python3 populate_ads.py
+## 🎯 Use Cases & Examples
+
+### Smart Discovery
+- **"japandi living room"** → Finds minimalist furniture across multiple brands
+- **"kids bedroom with toys"** → Discovers furniture AND toys for children's spaces
+- **"professional work setup"** → Returns laptops, desks, chairs, and accessories
+- **"vintage retro classic"** → Cross-category search for vintage items
+
+### Theme-Based Shopping
+- Browse by **room type** (living room, bedroom, kitchen)
+- Explore **style aesthetics** (Scandinavian, Industrial, Boho)
+- Discover **brand-specific** collections (IKEA, HEMA)
+- Find items by **lifestyle** (outdoor, hobbies, parenting)
+
+### Visual Shopping Experience
+- **Interactive product pins** on lifestyle images
+- **Click-to-search** functionality on hero images
+- **Visual category** switching with themed backgrounds
+- **Hover effects** and smooth transitions
+
+## 🔧 API Endpoints
+
 ```
-
-## 🎯 Usage
-
-1. **Open the app**: Navigate to `http://localhost:5173`
-2. **Search naturally**: Type queries like:
-   - "scandinavian dining table"
-   - "comfortable reading chair"
-   - "modern kitchen island"
-   - "kids study desk"
-3. **View results**: See semantically matched items with images and details
-4. **Filter results**: Use category, price, and condition filters
-
-## 📊 API Endpoints
-
-### Core Endpoints
-- `GET /` - Health check and API info
-- `POST /search` - Semantic search with filters
-- `GET /ads/{id}` - Get specific ad details
-- `POST /ads` - Create new ad
-- `GET /images/ads/{filename}` - Serve ad images
+POST /search              # Semantic vector search
+GET  /search              # GET-based search for easy testing
+POST /ads                 # Create new advertisement
+GET  /ads/{ad_id}         # Get specific advertisement
+POST /ads/{ad_id}/images  # Upload ad images
+GET  /images/ads/{file}   # Serve ad images
+GET  /health              # Database health check
+POST /populate-sample-data # Add sample data
+```
 
 ### Example Search
 ```bash
@@ -167,87 +258,129 @@ curl -X POST http://localhost:8000/search \
   }'
 ```
 
-## 🖼️ Image Management
+## 📊 Database Schema
 
-Ad images are stored in `assets/images/ads/` with UUID-based filenames:
-- Format: `{ad_id}.jpg`
-- Example: `639b3baa-3fca-4bc9-acf4-4b722e35187f.jpg`
-- Served at: `http://localhost:8000/images/ads/{filename}`
+- **ads table**: Core ad data with vector embeddings
+- **ad_images table**: Image metadata and file paths
+- **Vector indexes**: Optimized for similarity search
+- **Full-text indexes**: Traditional search capabilities
 
-## 🧪 Sample Data
+## 🛠️ Troubleshooting
 
-The application comes with 14 diverse sample ads:
-- Furniture (tables, chairs, desks)
-- Electronics (MacBook Pro)
-- Home & Garden items
-- Kids furniture
-- Various styles (Scandinavian, Industrial, Farmhouse, Japandi)
+### Common Issues
 
-## 🎨 Semantic Search Examples
+#### PostgreSQL Issues
+- **"postgresql: command not found"**: PostgreSQL is not installed
+- **"could not connect to server"**: PostgreSQL service is not running
+- **"database does not exist"**: Run `createdb marktplaats_vector_db`
 
-The AI understands context and relationships:
+#### Backend Issues
+- **"Port 8000 already in use"**: Stop any other services on port 8000
+- **"No module named 'X'"**: Make sure virtual environment is activated and dependencies are installed
+- **"Database connection failed"**: Check DATABASE_URL and PostgreSQL status
 
-| Search Query | Finds |
-|-------------|-------|
-| "work laptop" | MacBook Pro |
-| "dining furniture" | Tables, chairs, benches |
-| "japanese minimalist" | Japandi style items |
-| "outdoor entertaining" | Garden dining sets |
-| "kids study space" | Children's desks |
+#### Frontend Issues
+- **"Port 5173 already in use"**: Stop any other services on port 5173
+- **"command not found: npm"**: Node.js is not installed
+- **"Network Error"**: Make sure backend is running on port 8000
 
-## 🔧 Development
+### Manual Checks
 
-### Environment Variables
+1. **Check PostgreSQL is running**:
+   ```bash
+   pg_isready
+   ```
+
+2. **Check if ports are free**:
+   ```bash
+   lsof -i:8000  # Backend port
+   lsof -i:5173  # Frontend port
+   ```
+
+3. **Check database connection**:
+   ```bash
+   psql -d marktplaats_vector_db -c "SELECT version();"
+   ```
+
+### Stopping Services
+
+#### Using the Script:
+- Press `Ctrl+C` when running `./start.sh`
+
+#### Manually:
+- Stop frontend: `Ctrl+C` in the npm terminal
+- Stop backend: `Ctrl+C` in the Python terminal
+- Stop PostgreSQL:
+  ```bash
+  # macOS
+  brew services stop postgresql@14
+
+  # Linux
+  sudo systemctl stop postgresql
+  ```
+
+## 🔧 Configuration
+
+### Database Configuration
+- **Database Name**: `marktplaats_vector_db`
+- **Default User**: Your system username
+- **Default Host**: `localhost`
+- **Default Port**: `5432`
+
+To use custom database settings, set the `DATABASE_URL` environment variable:
 ```bash
-# Optional: Custom database URL
-DATABASE_URL=postgresql://user:pass@localhost:5432/marktplaats_vector_db
+export DATABASE_URL="postgresql://username:password@host:port/database"
 ```
 
-### Adding New Ads
-```python
-# Use the API or populate_ads.py script
-new_ad = {
-    "title": "Modern Coffee Table",
-    "description": "Beautiful glass coffee table",
-    "price": 299.99,
-    "category": "furniture",
-    "condition": "good",
-    "location": "Amsterdam",
-    "seller_name": "John Doe",
-    "tags": ["modern", "glass"],
-    "style_tags": ["contemporary", "minimalist"]
-}
+### Port Configuration
+- **Backend**: Port 8000 (configurable in `postgres_api.py`)
+- **Frontend**: Port 5173 (configurable in `vite.config.js`)
+
+## 📊 Sample Data
+
+The startup script automatically populates sample data. To manually add sample data:
+
+```bash
+curl -X POST "http://localhost:8000/populate-sample-data"
 ```
 
-## 🤝 Contributing
+## 🎯 Next Steps
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature-name`
-3. Make changes and add tests
-4. Commit: `git commit -m 'Add feature'`
-5. Push: `git push origin feature-name`
-6. Create a Pull Request
+After successful startup:
 
-## 📄 License
+1. Open http://localhost:5173 in your browser
+2. Try searching for items like "japandi furniture" or "vintage chair"
+3. Explore the API documentation at http://localhost:8000/docs
+4. Check the database health at http://localhost:8000/health
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## 🌟 Future Enhancements
 
-## 🏆 Hackathon Context
+- **Machine learning recommendations** based on user behavior
+- **Advanced image recognition** for automated tagging
+- **Real-time price suggestions** using market analysis
+- **Social features** with user ratings and reviews
+- **Mobile app** with camera-based search
+- **Multi-language support** for international markets
 
-Built for the **BNL Hackathon** to demonstrate:
-- AI-powered search in e-commerce
-- Modern full-stack architecture
-- Vector databases in production
-- Semantic understanding of user queries
-- Beautiful, responsive user interfaces
+## 🆘 Getting Help
 
-## 🙏 Acknowledgments
+If you encounter issues:
 
-- **Sentence Transformers** for embeddings
-- **pgvector** for vector operations
-- **Unsplash** for sample images
-- **BNL Hackathon** organizers
+1. Check the troubleshooting section above
+2. Look at the logs in the terminal where you ran the startup script
+3. Verify all prerequisites are properly installed
+4. Try the manual setup steps if the automated script fails
+
+## 🏆 Built for BNL Hackathon
+
+This project demonstrates:
+- **AI-powered search** in e-commerce platforms
+- **Cross-category discovery** using thematic filtering
+- **Modern full-stack architecture** with React and FastAPI
+- **Vector databases** in production with PostgreSQL + pgvector
+- **Semantic understanding** of user queries and intent
+- **Beautiful, responsive interfaces** for enhanced user experience
 
 ---
 
-**Made with ❤️ for intelligent e-commerce search**
+**Built for the future of marketplace discovery** - where AI meets intuitive design to help users find exactly what they're looking for, even when they don't know exactly what that is.
